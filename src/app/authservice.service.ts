@@ -93,7 +93,7 @@ export class AuthserviceService {
    }
 
   taum(userid: number) {
-    return this.http.get<TaumNecroResponse[]>(
+    return this.http.get<TaumNecroResponse>(
       'https://www.roma-by-night.it/ionicPHP/listtaum.php?id=' + userid
     );
   }

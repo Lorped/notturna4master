@@ -396,13 +396,18 @@ export class PersonaggioPage implements OnInit {
       this.user.set({ ...user });
       this.userskill.set(userskill);
 
-      this.authentication.taum(user.idutente).subscribe((data) => {
-        this.userskill.update((current) => ({
-          ...current,
-          taum: data[0].taum,
-          necro: data[0].necro,
-          rituali: data[0].rituali,
-        }));
+      this.authentication.taum(user.idutente).subscribe({
+        next: (data) => {
+          this.userskill.update((current) => ({
+            ...current,
+            taum: data.taum,
+            necro: data.necro,
+            rituali: data.rituali,
+          }));
+        },
+        error: (error: unknown) => {
+          console.error('Errore nel caricamento di taumaturgie e necromanzie:', error);
+        },
       });
     });
   }

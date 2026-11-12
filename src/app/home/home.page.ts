@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Barcode, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import { AlertController } from '@ionic/angular';
+import { finalize } from 'rxjs';
 import { addIcons } from 'ionicons';
 import {
   cameraOutline,
@@ -132,6 +133,7 @@ export class HomePage implements OnInit {
   maxps = signal(0);
   fdv = signal(0);
   fdvmax = signal(0);
+  modificaInCorso = signal(false);
 
   http = inject(HttpClient);
   router = inject(Router);
@@ -272,10 +274,19 @@ export class HomePage implements OnInit {
   }
 
   changefdv(change: number) {
-    if (this.pgscelto() > 0) {
-      this.authservice.changefdv(this.pgscelto(), change).subscribe({
+    const idutente = Number(this.pgscelto());
+    if (this.modificaInCorso()) {
+      return;
+    }
+    if (idutente > 0) {
+      this.modificaInCorso.set(true);
+      this.authservice.changefdv(idutente, change).pipe(
+        finalize(() => this.modificaInCorso.set(false)),
+      ).subscribe({
         next: () => {
-          this.fdv.update((fdv) => fdv + Number(change));
+          if (Number(this.pgscelto()) === idutente) {
+            this.fdv.update((fdv) => fdv + Number(change));
+          }
         },
         error: (error: unknown) => {
           console.error('Error changing FDV:', error);
@@ -287,10 +298,19 @@ export class HomePage implements OnInit {
   } 
   
   changeps(change: number) {
-    if (this.pgscelto() > 0) {
-      this.authservice.changeps(this.pgscelto(), change).subscribe({
+    const idutente = Number(this.pgscelto());
+    if (this.modificaInCorso()) {
+      return;
+    }
+    if (idutente > 0) {
+      this.modificaInCorso.set(true);
+      this.authservice.changeps(idutente, change).pipe(
+        finalize(() => this.modificaInCorso.set(false)),
+      ).subscribe({
         next: () => {
-          this.pscorrenti.update((ps) => ps + Number(change));
+          if (Number(this.pgscelto()) === idutente) {
+            this.pscorrenti.update((ps) => ps + Number(change));
+          }
         },
         error: (error: unknown) => {
           console.error('Error changing PS:', error);
@@ -303,8 +323,12 @@ export class HomePage implements OnInit {
 
   checkfdv_ps() {
     // TO DO: Implement the logic to check FDV for the selected character
-    this.authservice.getfdv(this.pgscelto()).subscribe({
+    const idutente = Number(this.pgscelto());
+    this.authservice.getfdv(idutente).subscribe({
       next: (data) => {
+        if (Number(this.pgscelto()) !== idutente) {
+          return;
+        }
         this.fdv.set(Number(data.fdv));
         this.fdvmax.set(Number(data.fdvmax));
         this.pscorrenti.set(Number(data.PScorrenti));
